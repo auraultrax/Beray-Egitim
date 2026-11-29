@@ -4,9 +4,10 @@
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-// Forever ile aynı Supabase projesi: Forever kullanıcıları aynı Auth hesabıyla girer.
-export const SUPABASE_URL = 'https://zblbsjmtituericpmazj.supabase.co';
-export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_0XUjb6u_goYIjSB6m7vYsQ_hpyI0Az7';
+// Beray Eğitim veri + KVKK / aydınlatma kayıtları bu projededir.
+// Forever hesapları (Auth) zblbsjmtituericpmazj projesindedir; Forever ile giriş köprüsü baglanti.js üzerinden yapılır.
+export const SUPABASE_URL = 'https://gfuewsdkytfssumxwyxz.supabase.co';
+export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_-CX6sFOEApna11EOem6oOg_39DkcaIq';
 export const supabaseClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
