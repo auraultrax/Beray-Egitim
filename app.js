@@ -47,7 +47,7 @@ const callFunction = async (name, data = {}) => {
             } else if (["updateStudentProfile", "setStudentGrade"].includes(name)) {
                 message = "Profil güncellemesi tamamlanamadı. Supabase education-actions Edge Function günlüklerini ve RLS izinlerini kontrol et.";
             } else if (name === "auraxSignIn") {
-                message = "Forever oturumu doğrulandı ancak Eğitim profili açılamadı. Supabase Eğitim SQL kurulumunu ve kullanıcı profilini kontrol et.";
+                message = "Libertag oturumu doğrulandı ancak Eğitim profili açılamadı. Supabase Eğitim SQL kurulumunu ve kullanıcı profilini kontrol et.";
             } else {
                 message = "Sunucu tarafında beklenmeyen bir hata oluştu. Supabase education-actions Edge Function günlüklerini kontrol et.";
             }
@@ -482,7 +482,7 @@ if (isIndex && $("loginForm")) {
             // Kontrol erişilemiyorsa aynı adın iki platformda ayrışmaması için kayıt güvenli biçimde durdurulur.
             const foreverAvailable = await checkForeverUsernameAvailability(usernameLower);
             if (foreverAvailable === false) {
-                showError("Bu kullanıcı adı zaten alınmış (Forever'da kayıtlı olabilir). Forever hesabın varsa Forever ile giriş yap.", $("registerUsername"));
+                showError("Bu kullanıcı adı zaten alınmış (Libertag'de kayıtlı olabilir). Libertag hesabın varsa Libertag ile giriş yap.", $("registerUsername"));
                 return;
             }
             if (foreverAvailable === null) {
