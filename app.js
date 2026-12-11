@@ -1,6 +1,7 @@
 
 import {
     auth, db, functions, supabaseClient, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
+    LIBERTAG_SUPABASE_URL, LIBERTAG_SUPABASE_PUBLISHABLE_KEY,
     onAuthStateChanged, signInWithEmailAndPassword,
     createUserWithEmailAndPassword, updateProfile,
     sendPasswordResetEmail, deleteUser, signOut,
@@ -61,8 +62,8 @@ const callFunction = async (name, data = {}) => {
 };
 
 const CLASS_OPTIONS = ["5","6","7","8","9","10","11","12"];
-const FOREVER_URL = SUPABASE_URL;
-const FOREVER_KEY = SUPABASE_PUBLISHABLE_KEY;
+const LIBERTAG_URL = LIBERTAG_SUPABASE_URL;
+const LIBERTAG_KEY = LIBERTAG_SUPABASE_PUBLISHABLE_KEY;
 const AVATAR_OPTIONS = {
     "owl-blue": { emoji: "🦉", label: "Mavi baykuş" },
     "cat-white": { emoji: "🐱", label: "Beyaz kedi" },
@@ -81,21 +82,21 @@ function validUsername(value) {
     return /^[a-zA-Z0-9._-]{3,24}$/.test(String(value || ""));
 }
 
-async function checkForeverUsernameAvailability(username) {
+async function checkLibertagUsernameAvailability(username) {
     try {
-        const response = await fetch(`${FOREVER_URL}/functions/v1/username-available`, {
+        const response = await fetch(`${LIBERTAG_URL}/functions/v1/username-available`, {
             method: "POST",
-            headers: { "Content-Type": "application/json", apikey: FOREVER_KEY, Authorization: `Bearer ${FOREVER_KEY}` },
+            headers: { "Content-Type": "application/json", apikey: LIBERTAG_KEY, Authorization: `Bearer ${LIBERTAG_KEY}` },
             body: JSON.stringify({ username })
         });
         if (!response.ok) {
-            console.warn("Forever kullanıcı adı kontrolü yapılamadı:", response.status);
+            console.warn("Libertag kullanıcı adı kontrolü yapılamadı:", response.status);
             return null;
         }
         const result = await response.json();
         return typeof result?.available === "boolean" ? result.available : null;
     } catch (error) {
-        console.warn("Forever kullanıcı adı kontrolü yapılamadı:", error);
+        console.warn("Libertag kullanıcı adı kontrolü yapılamadı:", error);
         return null;
     }
 }
@@ -478,9 +479,9 @@ if (isIndex && $("loginForm")) {
 
         let newCredential = null;
         try {
-            // Beray ve Forever aynı hesap havuzunu kullanır; kullanıcı adı Forever kayıtlarına karşı kontrol edilir.
+            // Beray ve Libertag aynı hesap havuzunu kullanır; kullanıcı adı Libertag kayıtlarına karşı kontrol edilir.
             // Kontrol erişilemiyorsa aynı adın iki platformda ayrışmaması için kayıt güvenli biçimde durdurulur.
-            const foreverAvailable = await checkForeverUsernameAvailability(usernameLower);
+            const foreverAvailable = await checkLibertagUsernameAvailability(usernameLower);
             if (foreverAvailable === false) {
                 showError("Bu kullanıcı adı zaten alınmış (Libertag'de kayıtlı olabilir). Libertag hesabın varsa Libertag ile giriş yap.", $("registerUsername"));
                 return;
@@ -494,7 +495,7 @@ if (isIndex && $("loginForm")) {
             newCredential = await createUserWithEmailAndPassword(auth, email, password, {
                 displayName: name, username, usernameLower,
                 educationSignup: true, termsAccepted: true, privacyNoticeAccepted: true,
-                termsVersion: "beray-terms-v1", privacyNoticeVersion: "beray-kvkk-v2"
+                termsVersion: "beray-terms-v1", privacyNoticeVersion: "beray-kvkk-v3"
             });
             const supabaseUser = newCredential.user;
             if (newCredential.needsEmailConfirmation || !supabaseUser) {
@@ -681,7 +682,7 @@ privacyAcknowledgementButton?.addEventListener("click", async () => {
     try {
         const { error } = await supabaseClient.rpc("education_acknowledge_consent", {
             p_terms_version: "beray-terms-v1",
-            p_privacy_notice_version: "beray-kvkk-v2",
+            p_privacy_notice_version: "beray-kvkk-v3",
             p_terms_accepted: true,
             p_privacy_notice_acknowledged: true
         });
@@ -702,7 +703,7 @@ async function ensureEducationPrivacyAcknowledgement(user) {
         .from("education_consent_logs")
         .select("id")
         .eq("auth_uid", user.uid)
-        .eq("privacy_notice_version", "beray-kvkk-v2")
+        .eq("privacy_notice_version", "beray-kvkk-v3")
         .maybeSingle();
 
     if (error) {
