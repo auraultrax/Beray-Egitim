@@ -1,32 +1,28 @@
-# Beray Eğitim — Forever + Supabase
+# Beray Eğitim — Libertag + Supabase
 
-Öğrenci ve öğretmen panelli eğitim platformu. Firebase kullanılmaz; **Forever ile aynı Supabase projesi** (AURA ULTRA X, `gfuewsdkytfssumxwyxz`) kullanılır. Forever hesabı olan herkes aynı hesapla Beray Eğitim'e girebilir.
+Öğrenci ve öğretmen panelli eğitim platformu. Firebase kullanılmaz. Beray Eğitim verileri kendi Supabase projesinde, Libertag hesap kimliği ise Libertag Supabase projesinde tutulur.
 
-## Site dosyaları
+## Supabase bağlantı mimarisi
 
-`index.html`, `student.html`, `teacher.html`, `app.js`, `baglanti.js`, `supabase-compat.js`, `curriculum.js`, içerik dosyaları, `style.css`, `manifest.webmanifest`, `sw.js` ve `icons/` site tarafıdır. `supabase/` içindeki Edge Function ve JSON bankaları sunucu dosyalarıdır; **web sitenin herkese açık köküne statik içerik olarak yayımlamayın**. Özellikle `ready_bank.json` cevap anahtarları sunucu tarafında kalmalıdır.
+- **Beray Eğitim veri projesi:** `gfuewsdkytfssumxwyxz`. `supabase-compat.js` içindeki `SUPABASE_URL` ve `SUPABASE_PUBLISHABLE_KEY` bu projeye aittir. Eğitim profilleri, eğitim kayıtları ve KVKK onayları burada tutulur.
+- **Libertag kimlik projesi:** `zblbsjmtituericpmazj`. `LIBERTAG_SUPABASE_URL` ve `LIBERTAG_SUPABASE_PUBLISHABLE_KEY` yalnızca Libertag Edge Function çağrılarında kullanılır. Bu anahtar herkese açık publishable anahtardır; service-role anahtarı değildir.
+- Projelerin JWT oturumları birbirine doğrudan yüklenmez. Libertag girişi önce `username-login` ile ZBLBS üzerinde doğrulanır; sonra ZBLBS üzerindeki `aurax-login-bridge` fonksiyonu GFUE tarafında eşlenmiş bir oturum hazırlar. Beray istemcisi dönen tek kullanımlık magic-link hash değerini kendi GFUE oturumunda doğrular.
 
-## Giriş ve kayıt nasıl çalışır?
+## Giriş ve kayıt
 
-- **E-posta ile giriş / kayıt:** Doğrudan Supabase Auth. Forever'da kullandığın e-posta ve şifreyle de girilebilir.
-- **Forever ile Giriş Yap:** Forever kullanıcı adı ve şifresi `username-login` Edge Function'ında doğrulanır, dönen oturum Beray'e yüklenir. Ayrı bir köprü fonksiyonu gerekmez.
-- **Kayıt:** Kullanıcı adı `username-available` ile denetlenir. Kullanım şartları kabulü ve KVKK aydınlatma bildirimi onayı ayrı ayrı alınır; Auth tetikleyicisi bu iki onayın sürümünü, metin özetini ve sunucu zamanını `education_consent_logs` tablosuna yazar.
-- **Loglar:** Başarılı girişler `education_auth_logs` / `forever_auth_logs`; değişen Education kayıtlarının alan adları `education_audit_events`; Forever açık rıza kayıtları `forever_consent_logs` görünümünde izlenir. Parola veya ham erişim belirteci loglanmaz.
+- E-posta/şifre kayıtları Beray Eğitim'in GFUE Auth alanında oluşturulur.
+- Kayıt sırasında kullanıcı adı, Libertag'ın `username-available` fonksiyonuyla kontrol edilir.
+- Kullanım şartları ve KVKK aydınlatma bildirimi ayrı ayrı onaylanır. Auth tetikleyicisi onay sürümlerini, aydınlatma metni hash'ini ve sunucu zamanını `education_consent_logs` tablosuna yazar.
+- Libertag ile giriş, `username-login` ve `aurax-login-bridge` fonksiyonları üzerinden yürür; parola GFUE'ye kopyalanmaz.
 
 ## Kurulum
 
-1. `supabase-compat.js` içindeki `SUPABASE_URL` ve `SUPABASE_PUBLISHABLE_KEY` Forever'ın Supabase projesiyle aynı olmalıdır.
-2. Eğitim tabloları, KVKK ve log migrasyonları aktif projeye uygulanmış olmalıdır. `education_records`, `education_consent_logs`, `education_auth_logs` ve `education_audit_events` tablolarının mevcut olduğunu doğrula.
-3. `education-actions` Edge Function'ı (test oluşturma/puanlama, kullanıcı arama, takip, rol yönetimi, müfredat) Forever projesinde yayımlıdır. Yeniden yayımlamak için Supabase CLI kurulu ve giriş yapılmış bir bilgisayarda bu deponun klasöründe:
-
-   ```bash
-   supabase login
-   supabase functions deploy education-actions --project-ref gfuewsdkytfssumxwyxz
-   ```
-
-   `ready_bank.json` ve `curriculum_seed.json` fonksiyon paketine dahil edilmez; ilk kullanımda `BANK_BASE_URL` adresinden okunur ve önbelleğe alınır. Varsayılan adres bu deponun GitHub'daki `main` dalıdır. Depoyu private yaparsan Supabase → Edge Functions → Secrets bölümüne erişilebilir bir adresle `BANK_BASE_URL` ekle. `username-login` ve `username-available` fonksiyonları aynı aktif projede yayımlanmalıdır.
-4. Supabase Dashboard → Authentication → Sign In / Providers bölümünde e-posta/şifre yönteminin açık olduğuna bak. E-posta doğrulaması açıksa kullanıcı önce gelen bağlantıya tıklamalıdır.
-5. Siteyi HTTPS üzerinden yayımla (GitHub Pages). `_config.yml` sunucu dosyalarını Pages'ten dışlar.
+1. `supabase-compat.js` içindeki GFUE URL/publishable key ile Libertag ZBLBS URL/publishable key değerlerini değiştirmeyin; ikisi farklı amaçlarla kullanılır.
+2. GFUE projesinde eğitim temel SQL kurulumu uygulanmış olmalı. Ardından `education_kvkk_consent_setup.sql` dosyasını **GFUE SQL Editor** üzerinde bir kez çalıştırın. Bu script kullanıcı kayıtlarını silmez; onay tablosu, RLS ve onay fonksiyonunu hazırlar.
+3. GFUE Auth > URL Configuration bölümüne canlı sitenin tam HTTPS adresini (ör. GitHub Pages adresinizin `/index.html` yolu) Site URL/Redirect URLs listesine ekleyin.
+4. GFUE Auth > Sign In / Providers bölümünde e-posta/şifre sağlayıcısının açık olduğunu doğrulayın. Üretim ortamında e-posta doğrulaması için özel SMTP yapılandırın; varsayılan deneme e-posta servisi üretim trafiği için uygun değildir.
+5. ZBLBS projesinde `username-login`, `username-available` ve `aurax-login-bridge` fonksiyonları yayımlı olmalı. `aurax-login-bridge` fonksiyonunun `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` secrets değerleri GFUE projesini göstermelidir. Service-role anahtarı asla tarayıcı koduna yazılmaz.
+6. `education-actions` GFUE projesinde yayımlı olmalı. `supabase/config.toml` bu nedenle GFUE project ref'ini kullanır.
 
 ## İlk öğretmen/admin yetkisi
 
@@ -38,10 +34,8 @@ set data = jsonb_set(data, '{role}', '"admin"'::jsonb, true)
 where collection_name = 'users' and id = 'AUTH_USER_UUID';
 ```
 
-`AUTH_USER_UUID` yerine Authentication → Users bölümündeki kendi kullanıcı UUID'ni yaz. Sonraki öğretmen ve öğrenci rollerini öğretmen panelinden yönet.
+## Güvenlik notları
 
-## Notlar
-
-- Öğretmen paneli test oluşturma, test silme, rol değiştirme ve müfredat yükleme işlemlerini `education-actions` fonksiyonuna gönderir.
-- Test cevap anahtarları tarayıcıya gönderilmez; puan hesabı sunucudadır ve aynı test ikinci kez puan kazandırmaz.
-- Bu depodaki kod tek başına canlı Supabase projesinde SQL çalıştırmaz veya fonksiyon yayımlamaz.
+- Tarayıcıda yalnızca publishable anahtarlar bulunur; service-role anahtarı sunucu secrets alanında kalır.
+- Test cevap anahtarları tarayıcıya gönderilmez.
+- Aydınlatma metnindeki veri sorumlusu iletişim bilgileri, hukuki aktarım dayanağı ve saklama süreleri işletmeci tarafından gerçek bilgilerle tamamlanmadan metin hukuki açıdan nihai kabul edilmemelidir.
