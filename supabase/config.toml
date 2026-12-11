@@ -1,4 +1,4 @@
-# Forever ile ortak Supabase projesi (AURA ULTRA X)
+# Beray Eğitim veri projesi (Libertag kimlik doğrulaması ZBLBS üzerindedir)
 project_id = "gfuewsdkytfssumxwyxz"
 
 # education-actions çağıranın oturumunu kendisi doğrular (JWT gerekli).
