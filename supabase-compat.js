@@ -4,10 +4,12 @@
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-// Beray Eğitim veri + KVKK / aydınlatma kayıtları bu projededir.
-// Forever hesapları (Auth) zblbsjmtituericpmazj projesindedir; Forever ile giriş köprüsü baglanti.js üzerinden yapılır.
+// Eğitim profilleri ve eğitim verileri Beray Eğitim Supabase projesinde tutulur.
+// Libertag kimlik doğrulaması ayrı ZBLBS projesinde yapılır; iki proje oturumu aurax-login-bridge ile güvenli biçimde eşlenir.
 export const SUPABASE_URL = 'https://gfuewsdkytfssumxwyxz.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_-CX6sFOEApna11EOem6oOg_39DkcaIq';
+export const LIBERTAG_SUPABASE_URL = 'https://zblbsjmtituericpmazj.supabase.co';
+export const LIBERTAG_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_0XUjb6u_goYIjSB6m7vYsQ_hpyI0Az7';
 export const supabaseClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
@@ -130,7 +132,14 @@ export async function createUserWithEmailAndPassword(_auth, email, password, pro
     metadata.education_terms_version = String(profile.termsVersion || 'beray-terms-v1');
     metadata.education_privacy_notice_version = String(profile.privacyNoticeVersion || 'beray-kvkk-v2');
   }
-  const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: metadata } });
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+  const redirectPath = pathname.endsWith('/') ? pathname + 'index.html' : pathname;
+  const emailRedirectTo = typeof window !== 'undefined'
+    ? window.location.origin + (redirectPath || '/index.html')
+    : undefined;
+  const { data, error } = await supabaseClient.auth.signUp({
+    email, password, options: { data: metadata, emailRedirectTo }
+  });
   if (error) throw errorFrom(error, 'Hesap oluşturulamadı.');
   if (!data?.session) {
     // With email confirmation enabled, the SQL auth trigger has already prepared the safe starter profile.
